@@ -1,5 +1,6 @@
 
-# PrintPay v2 - ONLY JORDAN SELLS - Python
+# PrintPay v3 - PERSISTENT - ONLY JORDAN SELLS - Python
+# Data lives in /data on Render (Disk) so uploads survive restarts
 # Run: pip install flask  then  python printpay.py  then open http://127.0.0.1:5000
 # PUBLIC side (everyone): /  -> shop only, view + pay + download. NO upload form, NO admin buttons, NO PIN fields.
 # ADMIN side (only Jordan): /admin -> login admin / printpay123 -> upload GLB/STL/OBJ, set price, edit, delete, see sales.
@@ -9,8 +10,11 @@ from flask import Flask, request, redirect, render_template_string, send_from_di
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(16)
 BASE = os.path.dirname(os.path.abspath(__file__))
-UPLOAD_DIR = os.path.join(BASE, "uploads"); os.makedirs(UPLOAD_DIR, exist_ok=True)
-DATA_FILE = os.path.join(BASE, "printpay_data.json")
+# PERSISTENT STORAGE: Render Disk mounted at /data survives restarts.
+# Locally /data does not exist, so fall back to BASE so it still works on your PC.
+DATA_DIR = os.environ.get("DATA_DIR", "/data" if os.path.exists("/data") else BASE)
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads"); os.makedirs(UPLOAD_DIR, exist_ok=True)
+DATA_FILE = os.path.join(DATA_DIR, "printpay_data.json")
 ADMIN_USER = "admin"; ADMIN_PASSWORD = "printpay123"
 OWNER = "Jordan"; OWNER_TAG = "$gimmy5dollars"
 
@@ -31,14 +35,14 @@ def load():
 def save(d):
     with open(DATA_FILE,"w") as f: json.dump(d,f,indent=2)
 def load_unlocks():
-    f = os.path.join(BASE, "printpay_unlocks.json")
+    f = os.path.join(DATA_DIR, "printpay_unlocks.json")
     if os.path.exists(f):
         try:
             with open(f) as fh: return json.load(fh)
         except: pass
     return []
 def save_unlocks(u):
-    with open(os.path.join(BASE, "printpay_unlocks.json"),"w") as fh: json.dump(u, fh, indent=2)
+    with open(os.path.join(DATA_DIR, "printpay_unlocks.json"),"w") as fh: json.dump(u, fh, indent=2)
 def is_admin(): return session.get("admin")==True
 
 # ---------- PUBLIC SHOP - what buyers see. NO upload, NO admin controls, NO delete ----------
