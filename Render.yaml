@@ -4,7 +4,3 @@ services:
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn printpay:app --bind 0.0.0.0:$PORT
-    disk:
-      name: printpay-uploads
-      mountPath: /opt/render/project/src/uploads
-      sizeGB: 1
